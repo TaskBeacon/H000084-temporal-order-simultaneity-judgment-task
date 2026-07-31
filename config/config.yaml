@@ -1,0 +1,115 @@
+subinfo_fields:
+  - {name: subject_id, type: int, constraints: {min: 101, max: 999, digits: 3}}
+  - {name: age, type: int, constraints: {min: 18, max: 80}}
+  - {name: gender, type: choice, choices: [Male, Female, Other]}
+subinfo_mapping:
+  subject_id: 参与者编号
+  age: 年龄
+  gender: 性别
+  Male: 男
+  Female: 女
+  Other: 其他
+  Participant Information: 参与者信息
+  registration_failed: 登记失败
+  registration_successful: 登记成功
+  invalid_input: "{field} 输入无效"
+window:
+  size: [1280, 800]
+  units: deg
+  screen: 0
+  bg_color: black
+  fullscreen: false
+task:
+  task_name: temporal-order-simultaneity-judgment-task
+  save_path: ./outputs/web
+  language: Chinese
+  voice_enabled: false
+  # Registry-aligned canonical counts; the web preview dose is controlled by
+  # practice_trials_per_rule, scored_blocks_per_rule, and scored_trials_per_block.
+  total_blocks: 10
+  total_trials: 1860
+  trial_per_block: 186
+  delta: 0.0
+  conditions: ["-350", "-300", "-250", "-200", "-150", "-100", "-50", "0", "50", "100", "150", "200", "250", "300", "350"]
+  condition_weights: null
+  judgment_rules: [toj, sj2]
+  practice_trials_per_rule: 0
+  scored_blocks_per_rule: 1
+  scored_trials_per_block: 15
+  key_list: [f, j, space]
+  toj_audio_key: f
+  toj_visual_key: j
+  sj_sync_key: f
+  sj_async_key: j
+  seed_mode: same_across_sub
+  overall_seed: 84084
+  input_mode: keyboard
+  phase_order: [foreperiod, first_event, soa_gap, second_event, post_event, judgment, choice_confirmation, iti]
+timing:
+  locator_total_duration: 2.0
+  foreperiod_range: [0.5, 1.5]
+  event_duration: 0.012
+  response_deadline: 60.0
+  confirmation_duration: 0.3
+  iti_duration: 0.5
+stimuli:
+  welcome:
+    type: text
+    font: SimHei
+    text: "时间顺序与同时性判断任务\n\n每轮会出现一次短促声音和一次中央闪光，两者可能同时出现，也可能前后出现。\n本任务不要求抢答；请根据你的主观感受准确判断。\n\n请佩戴耳机，并将视线保持在屏幕中央的定位框内。\n按空格键继续。"
+    color: white
+    height: 0.68
+    pos: [0, 0]
+  instruction_toj:
+    type: text
+    font: SimHei
+    text: "时间顺序判断\n\n判断声音和闪光中哪一个先出现。\n\nF = 声音先出现\nJ = 闪光先出现\n\n不需要快速作答，请根据主观感受准确判断。\n按空格键开始这一部分。"
+    color: white
+    height: 0.72
+    pos: [0, 0]
+  instruction_sj2:
+    type: text
+    font: SimHei
+    text: "同时性判断\n\n判断声音和闪光是否同时出现。\n\nF = 同时出现\nJ = 不同时出现\n\n不需要快速作答，请根据主观感受准确判断。\n按空格键开始这一部分。"
+    color: white
+    height: 0.72
+    pos: [0, 0]
+  corner_tl_h: {type: rect, width: 0.8, height: 0.08, fillColor: white, lineColor: white, lineWidth: 0, pos: [-1.8, 2.2]}
+  corner_tl_v: {type: rect, width: 0.08, height: 0.8, fillColor: white, lineColor: white, lineWidth: 0, pos: [-2.2, 1.8]}
+  corner_tr_h: {type: rect, width: 0.8, height: 0.08, fillColor: white, lineColor: white, lineWidth: 0, pos: [1.8, 2.2]}
+  corner_tr_v: {type: rect, width: 0.08, height: 0.8, fillColor: white, lineColor: white, lineWidth: 0, pos: [2.2, 1.8]}
+  corner_bl_h: {type: rect, width: 0.8, height: 0.08, fillColor: white, lineColor: white, lineWidth: 0, pos: [-1.8, -2.2]}
+  corner_bl_v: {type: rect, width: 0.08, height: 0.8, fillColor: white, lineColor: white, lineWidth: 0, pos: [-2.2, -1.8]}
+  corner_br_h: {type: rect, width: 0.8, height: 0.08, fillColor: white, lineColor: white, lineWidth: 0, pos: [1.8, -2.2]}
+  corner_br_v: {type: rect, width: 0.08, height: 0.8, fillColor: white, lineColor: white, lineWidth: 0, pos: [2.2, -1.8]}
+  flash_disc: {type: circle, radius: 0.7, fillColor: white, lineColor: white, lineWidth: 1, pos: [0, 0]}
+  audio_click: {type: sound, file: ./assets/audio/white_noise_12ms.wav}
+  judgment_toj: {type: text, font: SimHei, text: "哪个先出现？", color: white, height: 0.78, pos: [0, 0]}
+  judgment_sj2: {type: text, font: SimHei, text: "声音和闪光是否同时出现？", color: white, height: 0.78, pos: [0, 0]}
+  choice_confirmation: {type: text, font: SimHei, text: "已记录：{choice_label}", color: white, height: 0.72, pos: [0, 0]}
+  block_break: {type: text, font: SimHei, text: "本组完成\n\n已作答 {responded_trials} / {total_trials} 轮\n平均反应时 {mean_rt_ms} ms\n\n充分休息后按空格键继续。", color: white, height: 0.68, pos: [0, 0]}
+  good_bye: {type: text, font: SimHei, text: "任务完成\n\n已完成 {responded_trials} / {total_trials} 轮有效判断。\n感谢你的参与。\n\n按空格键退出。", color: white, height: 0.72, pos: [0, 0]}
+  blank: {type: text, font: SimHei, text: "", color: white, height: 0.5, pos: [0, 0]}
+triggers:
+  map:
+    experiment_start: 1
+    experiment_end: 2
+    block_start: 10
+    block_end: 11
+    foreperiod_onset: 20
+    audio_onset: 30
+    visual_onset: 31
+    simultaneous_onset: 32
+    soa_gap_onset: 33
+    post_event_onset: 34
+    toj_judgment_onset: 40
+    sj_judgment_onset: 41
+    toj_audio_response: 50
+    toj_visual_response: 51
+    sj_sync_response: 52
+    sj_async_response: 53
+    judgment_timeout: 54
+    choice_confirmation_onset: 60
+    iti_onset: 70
+  driver: {type: browser_event}
+  policy: {strict: false}

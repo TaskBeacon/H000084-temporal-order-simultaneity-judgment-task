@@ -1,0 +1,24 @@
+id: H000084
+slug: temporal-order-simultaneity-judgment-task
+title: Temporal Order and Simultaneity Judgment Task
+acquisition: behavior
+variant: html
+cognitive_domain:
+  - temporal-perception
+  - multisensory-integration
+  - psychophysics
+maturity: draft
+version:
+  release_tag: v0.1.0
+contracts:
+  taps: v0.2.0
+runtime:
+  profile: web
+evidence:
+  - https://doi.org/10.3758/pp.70.6.955
+  - https://doi.org/10.3758/bf03193329
+  - https://doi.org/10.3758/app.72.4.871
+  - https://doi.org/10.1016/j.neuron.2014.02.044
+maintainer:
+  - TaskBeacon
+
