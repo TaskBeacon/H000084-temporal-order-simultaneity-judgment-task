@@ -18,12 +18,11 @@
 | Timing | 0.5-1.5 s foreperiod, 2-s locator, 60-s judgment, 0.3-s confirmation, 0.5-s ITI | same | aligned |
 | Reduced data | one logical trial row with rule, SOA, order, response, RT | same field meaning | aligned |
 
-## Intentional Web-Only Differences
+## Implementation notes
 
-- Preview length is 30 scored trials: one complete 15-SOA block per rule, with no practice. Canonical human length is 1,860 trials including practice and four scored blocks per rule. Shared registry count fields mirror the canonical configuration; task-specific preview fields control the actual browser run length.
+Both platforms run 1,860 trials with the same foreperiod seed, eight locator rectangles and a single shared stage for the simultaneous event.
+
 - Browser Audio replaces PsychoPy's audio backend; the same WAV is used, but device latency and sound-pressure calibration remain hardware dependent.
-- Eight thin rectangles reproduce the four open corner markers because the web shape primitive closes polygon paths.
-- The web foreperiod uses a deterministic browser seed with the same 0.5-1.5 s distribution and independence from condition order; individual sampled values are not asserted to match CPython bit-for-bit.
 - Registration, fullscreen/cursor policy, force quit, audio priming, and export belong to `psyflow-web`.
 
 ## Integration

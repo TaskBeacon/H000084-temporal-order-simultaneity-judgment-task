@@ -38,7 +38,7 @@ export function runTrial(
     Number(settings.locator_total_duration) - plan.foreperiod_s - Math.abs(plan.soa_ms) / 1000 - eventDuration
   );
   const factors = { ...plan, block_idx };
-  Object.entries({ ...factors, phase: "judgment" }).forEach(([key, value]) => trial.setTrialState(key, value));
+  Object.entries({ ...factors, phase: "judgment", subject_id: settings.subject_id, run_mode: settings.preview_mode === "demo" ? "demo" : "human" }).forEach(([key, value]) => trial.setTrialState(key, value));
 
   const context = (unit: any, phase: string, deadline: number, keys: string[], stimId: string) =>
     set_trial_context(unit, {
@@ -54,14 +54,14 @@ export function runTrial(
 
   const foreperiod = trial.unit("foreperiod").addStim(...locatorStims(stimBank));
   context(foreperiod, "foreperiod", plan.foreperiod_s, [], "corner_locator");
-  foreperiod.show({ duration: plan.foreperiod_s, onset_trigger: triggers.foreperiod_onset });
+  foreperiod.show({ duration: plan.foreperiod_s, onset_trigger: triggers.foreperiod_onset }).to_dict();
 
   if (plan.soa_ms === 0) {
     const paired = trial.unit("paired_event").addStim(
       ...locatorStims(stimBank), stimBank.get("flash_disc"), stimBank.get("audio_click")
     );
     context(paired, "paired_event", eventDuration, [], "simultaneous_flash_click");
-    paired.show({ duration: eventDuration, onset_trigger: triggers.simultaneous_onset });
+    paired.show({ duration: eventDuration, onset_trigger: triggers.simultaneous_onset }).to_dict();
   } else {
     const audioFirst = plan.soa_ms < 0;
     const firstStim = audioFirst ? "audio_click" : "flash_disc";
@@ -71,21 +71,21 @@ export function runTrial(
 
     const first = trial.unit("first_event").addStim(...locatorStims(stimBank), stimBank.get(firstStim));
     context(first, "first_event", eventDuration, [], firstStim);
-    first.show({ duration: eventDuration, onset_trigger: firstTrigger });
+    first.show({ duration: eventDuration, onset_trigger: firstTrigger }).to_dict();
 
     const gapDuration = Math.abs(plan.soa_ms) / 1000 - eventDuration;
     const gap = trial.unit("soa_gap").addStim(...locatorStims(stimBank));
     context(gap, "soa_gap", gapDuration, [], "corner_locator");
-    gap.show({ duration: gapDuration, onset_trigger: triggers.soa_gap_onset });
+    gap.show({ duration: gapDuration, onset_trigger: triggers.soa_gap_onset }).to_dict();
 
     const second = trial.unit("second_event").addStim(...locatorStims(stimBank), stimBank.get(secondStim));
     context(second, "second_event", eventDuration, [], secondStim);
-    second.show({ duration: eventDuration, onset_trigger: secondTrigger });
+    second.show({ duration: eventDuration, onset_trigger: secondTrigger }).to_dict();
   }
 
   const post = trial.unit("post_event").addStim(...locatorStims(stimBank));
   context(post, "post_event", postEventDuration, [], "corner_locator");
-  post.show({ duration: postEventDuration, onset_trigger: triggers.post_event_onset });
+  post.show({ duration: postEventDuration, onset_trigger: triggers.post_event_onset }).to_dict();
 
   const isToj = plan.judgment_rule === "toj";
   const validKeys = isToj
@@ -104,21 +104,26 @@ export function runTrial(
     response_trigger: responseTriggers,
     timeout_trigger: triggers.judgment_timeout,
     terminate_on_response: true
-  });
+  }).to_dict();
 
   const confirmation = trial.unit("choice_confirmation").addStim((snapshot) => {
     const category = responseCategory(plan.judgment_rule, responseOf(snapshot, "judgment"), settings);
     return stimBank.get_and_format("choice_confirmation", { choice_label: choiceLabelZh(category) });
   }).when((snapshot) => responseOf(snapshot, "judgment") !== null);
   context(confirmation, "choice_confirmation", Number(settings.confirmation_duration), [], "choice_confirmation");
-  confirmation.show({ duration: Number(settings.confirmation_duration), onset_trigger: triggers.choice_confirmation_onset });
+  confirmation.show({ duration: Number(settings.confirmation_duration), onset_trigger: triggers.choice_confirmation_onset }).to_dict();
 
   const iti = trial.unit("iti").addStim(stimBank.get("blank"));
   context(iti, "iti", Number(settings.iti_duration), [], "blank");
-  iti.show({ duration: Number(settings.iti_duration), onset_trigger: triggers.iti_onset });
+  iti.show({ duration: Number(settings.iti_duration), onset_trigger: triggers.iti_onset }).to_dict();
 
   trial.finalize((snapshot, _runtime, helpers) => {
     const response = responseOf(snapshot, "judgment");
+    const start = snapshot.units.first_event?.onset_time_monotonic_s;
+    const end = snapshot.units.second_event?.onset_time_monotonic_s;
+    helpers.setTrialState("soa_observed_ms", plan.soa_ms === 0 ? 0 :
+      typeof start === "number" && typeof end === "number" ? Math.sign(plan.soa_ms) * (end - start) * 1000 : null);
+    helpers.setTrialState("timed_out", !response);
     helpers.setTrialState("response_key", response ?? "");
     helpers.setTrialState("response_category", responseCategory(plan.judgment_rule, response, settings));
     helpers.setTrialState("response_rt", snapshot.units.judgment?.rt ?? null);
@@ -128,4 +133,3 @@ export function runTrial(
 
 export { runTrial as run_trial };
 export default runTrial;
-

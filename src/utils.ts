@@ -11,15 +11,6 @@ export type TrialPlan = {
   is_practice: boolean;
 };
 
-function stableSeed(input: string) {
-  let hash = 2166136261 >>> 0;
-  for (const character of input) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16777619) >>> 0;
-  }
-  return hash;
-}
-
 export function counterbalancedRuleOrder(rules: unknown[], subjectId: unknown): JudgmentRule[] {
   const order = rules.map(String) as JudgmentRule[];
   const match = String(subjectId ?? "").match(/\d+/g);
@@ -37,7 +28,7 @@ export function makePlan(
 ): TrialPlan {
   const soaMs = Number(soaLabel);
   if (!Number.isFinite(soaMs)) throw new Error(`Invalid SOA label: ${soaLabel}`);
-  const rng = new PythonRandom(stableSeed(`${overallSeed}:${trialId}:foreperiod`));
+  const rng = new PythonRandom((overallSeed * 65537 + trialId) >>> 0);
   const low = Number(foreperiodRange[0]);
   const high = Number(foreperiodRange[1]);
   return {
@@ -72,15 +63,14 @@ export function choiceLabelZh(category: string) {
 }
 
 export function summarizeTrials(rows: ReducedTrialRow[], blockId?: string) {
-  const selected = rows.filter((row) =>
+  const selected = rows.filter(row => !row.is_practice).filter((row) =>
     blockId ? String(row.block_id ?? "") === blockId : /^(toj|sj2)_soa_/.test(String(row.condition_id ?? ""))
   );
   const responded = selected.filter((row) => String(row.response_key ?? ""));
-  const rts = responded.map((row) => Number(row.response_rt)).filter(Number.isFinite);
+  const rts = responded.filter(row => row.response_rt != null).map((row) => Number(row.response_rt)).filter(Number.isFinite);
   return {
     total_trials: selected.length,
     responded_trials: responded.length,
-    mean_rt_ms: rts.length ? (1000 * rts.reduce((sum, value) => sum + value, 0) / rts.length).toFixed(0) : "0"
+    mean_rt_ms: rts.length ? (1000 * rts.reduce((sum, value) => sum + value, 0) / rts.length).toFixed(0) : "N/A"
   };
 }
-

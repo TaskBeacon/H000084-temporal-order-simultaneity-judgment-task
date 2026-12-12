@@ -27,7 +27,11 @@ const TASK_ID = "H000084-temporal-order-simultaneity-judgment-task";
 async function loadConfig() {
   const response = await fetch(new URL("./config/config.yaml", import.meta.url));
   if (!response.ok) throw new Error("Failed to load ./config/config.yaml");
-  return parsePsyflowConfig(await response.text(), import.meta.url);
+  const parsed = parsePsyflowConfig(await response.text(), import.meta.url);
+  const click = parsed.stim_config.audio_click;
+  if (click.type !== "sound") throw new Error("Missing white-noise click");
+  click.file = new URL("./assets/audio/white_noise_12ms.wav", import.meta.url).href;
+  return parsed;
 }
 
 function waitScreen(
@@ -51,7 +55,7 @@ function waitScreen(
     stim_id: stimId
   });
   unit.waitAndContinue({ keys: ["space"] });
-  return trial.build();
+  return trial.excludeFromReduced().build();
 }
 
 function compileTrial(
@@ -70,7 +74,7 @@ function compileTrial(
     trialId,
     Number(settings.overall_seed),
     (settings.foreperiod_range as number[]).map(Number),
-    false
+    blockId.startsWith("practice_")
   );
   const trial = new TrialBuilder({
     trial_id: trialId,
@@ -82,28 +86,31 @@ function compileTrial(
   return trial.build();
 }
 
-function buildTrials(settings: Settings, stimBank: StimBank, subjectData: Record<string, string | number>) {
+export function buildTrials(settings: Settings, stimBank: StimBank) {
   reset_trial_counter();
   const trials: CompiledTrial[] = [waitScreen(stimBank, "welcome", "welcome", -1)];
-  const rules = counterbalancedRuleOrder(settings.judgment_rules as unknown[], subjectData.subject_id);
+  const rules = counterbalancedRuleOrder(settings.judgment_rules as unknown[], settings.subject_id);
 
-  rules.forEach((rule, blockIdx) => {
-    trials.push(waitScreen(stimBank, `instruction_${rule}`, `instruction_${rule}`, -1));
-    const blockId = `${rule}_01`;
+  let blockIdx = 0;
+  function addBlock(rule: JudgmentRule, blockId: string, count: number) {
     const block = new BlockUnit({
-      block_id: blockId,
-      block_idx: blockIdx,
-      settings,
-      n_trials: Number(settings.scored_trials_per_block)
+      block_id: blockId, block_idx: blockIdx, settings, n_trials: count
     }).generate_conditions();
-    block.conditions.forEach((soaLabel, trialIndex) => {
-      trials.push(compileTrial(settings, stimBank, rule, String(soaLabel), blockId, blockIdx, trialIndex));
+    block.conditions.forEach((soa, index) => {
+      trials.push(compileTrial(settings, stimBank, rule, String(soa), blockId, blockIdx, index));
     });
-    trials.push(
-      waitScreen(stimBank, `block_break_${rule}`, "block_break", 999, (rows) => summarizeTrials(rows, blockId))
-    );
-  });
-
+    blockIdx++;
+  }
+  for (const rule of rules) {
+    trials.push(waitScreen(stimBank, `instruction_${rule}`, `instruction_${rule}`, -1));
+    const practice = Number(settings.practice_trials_per_rule);
+    if (practice > 0) addBlock(rule, `practice_${rule}`, practice);
+    for (let index = 1; index <= Number(settings.scored_blocks_per_rule); index++) {
+      const id = `${rule}_${String(index).padStart(2, "0")}`;
+      addBlock(rule, id, Number(settings.scored_trials_per_block));
+      trials.push(waitScreen(stimBank, `block_break_${id}`, "block_break", 999, rows => summarizeTrials(rows, id)));
+    }
+  }
   trials.push(waitScreen(stimBank, "good_bye", "good_bye", 1000, (rows) => summarizeTrials(rows)));
   return trials;
 }
@@ -121,9 +128,8 @@ export async function main(root: HTMLElement) {
     settings,
     subInfo: new SubInfo(parsed.subform_config),
     stimBank,
-    buildTrials: (subjectData) => buildTrials(settings, stimBank, subjectData)
+    buildTrials: () => buildTrials(settings, stimBank)
   });
 }
 
 export default main;
-
