@@ -5,6 +5,7 @@ import {
   TaskSettings,
   TrialBuilder,
   mountTaskApp,
+  preloadPsyflowAudio,
   next_trial_id,
   parsePsyflowConfig,
   reset_trial_counter,
@@ -31,6 +32,7 @@ async function loadConfig() {
   const click = parsed.stim_config.audio_click;
   if (click.type !== "sound") throw new Error("Missing white-noise click");
   click.file = new URL("./assets/audio/white_noise_12ms.wav", import.meta.url).href;
+  await preloadPsyflowAudio([click]);
   return parsed;
 }
 
